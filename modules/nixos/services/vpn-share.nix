@@ -18,7 +18,7 @@
 #                               clients off from everything past this
 #                               machine, but leaves the port up so this
 #                               machine can still reach them.
-#   vpn-share-hotspot.service   off at boot, and only defined when the host
+#   vpn-share-hotspot.service   on at boot, and only defined when the host
 #                               sets `services.vpn-share.wifi.interface`.
 #                               Adds an access point beside the Wi-Fi
 #                               client link and runs hostapd on it, with the
@@ -72,7 +72,7 @@ let
   # sit on whatever channel that link is using (`#channels <= 1` in
   # `iw list`'s interface combinations).
   wifi = cfg.wifi.interface;
-  hotspot = wifi != null;
+  hotspot = wifi != null && cfg.wifi.enable;
   ap = "vpnshare0";
   apAddress = "192.168.101.1";
   apNetwork = "192.168.101.0/24";
@@ -102,11 +102,22 @@ let
       procps
     ];
     text = ''
-      chan=$(iw dev ${wifi} info | awk '$1 == "channel" { print $2; exit }')
-      if [ -z "$chan" ]; then
-        echo "${wifi} is not connected to a network; the hotspot has to share its channel" >&2
-        exit 1
-      fi
+      trap 'exit 0' TERM INT
+      chan=""
+      while [ -z "$chan" ]; do
+        c=$(iw dev ${wifi} info 2>/dev/null | awk '$1 == "channel" { print $2; exit }')
+        case "$c" in
+          *[!0-9]*|"") ;;
+          *) chan="$c" ;;
+        esac
+        if [ -n "$chan" ]; then
+          break
+        fi
+        sleep 2 &
+        wait $!
+      done
+      trap - TERM INT
+
       if [ "$chan" -le 14 ]; then mode=g; else mode=a; fi
 
       if [ ! -s ${passphraseFile} ]; then
@@ -227,6 +238,11 @@ in
       example = "wlp3s0";
       description = "Wi-Fi card to run the VPN-sharing hotspot on, beside its client link. null leaves the hotspot out.";
     };
+    wifi.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Share the VPN over a Wi-Fi hotspot on `wifi.interface`. false disables the hotspot.";
+    };
     wifi.ssid = lib.mkOption {
       type = lib.types.str;
       default = "${config.networking.hostName}-vpn";
@@ -240,7 +256,7 @@ in
     assertions = [
       {
         assertion = shareInterfaces != [ ];
-        message = "services.vpn-share: ethernet.enable is false and wifi.interface is null, so there is nothing to share over.";
+        message = "services.vpn-share: neither ethernet nor wifi share is enabled, so there is nothing to share over.";
       }
     ];
 
@@ -291,18 +307,35 @@ in
 
     systemd.services.vpn-share-hotspot = lib.mkIf hotspot {
       description = "Share the VPN over a Wi-Fi hotspot on ${wifi}";
-      after = [ "NetworkManager.service" ];
+      wantedBy = [ "multi-user.target" ];
+      after = [
+        "NetworkManager.service"
+        "nftables.service"
+      ];
+      startLimitIntervalSec = 0;
       serviceConfig = {
         ExecStart = lib.getExe hotspotStart;
         ExecStopPost = "-${lib.getExe pkgs.iw} dev ${ap} del";
         RuntimeDirectory = "vpn-share";
         RuntimeDirectoryMode = "0700";
-        Restart = "on-failure";
-        RestartSec = 5;
+        Restart = "always";
+        RestartSec = 2;
       };
-      # A card that cannot hold the channel is not going to start on the
-      # tenth try either.
-      startLimitBurst = 3;
+    };
+
+    networking.networkmanager.dispatcherScripts = lib.optional hotspot {
+      source = pkgs.writeShellScript "vpn-share-hotspot-channel-sync" ''
+        if [ "$1" = "${wifi}" ] && { [ "$2" = "up" ] || [ "$2" = "dhcp4-change" ]; }; then
+          if ${pkgs.systemd}/bin/systemctl is-active --quiet vpn-share-hotspot.service; then
+            chan=$(${pkgs.iw}/bin/iw dev ${wifi} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
+            ap_chan=$(${pkgs.iw}/bin/iw dev ${ap} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
+            if [ -n "$chan" ] && [ -n "$ap_chan" ] && [ "$chan" != "$ap_chan" ]; then
+              ${pkgs.systemd}/bin/systemctl restart vpn-share-hotspot.service
+            fi
+          fi
+        fi
+      '';
+      type = "basic";
     };
 
     # Lets the panel's switches start and stop the two units above without
