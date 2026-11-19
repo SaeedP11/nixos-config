@@ -344,6 +344,7 @@ window-rule {
     match app-id=r#"(?i)^nekoray$"#
     match app-id=r#"^(org\.gnome\.FileRoller|file-roller)$"#
     match app-id=r#"^org\.gnome\.Loupe$"#
+    match app-id=r#"(?i)^misterdownloadmanager$"#
 
     default-column-width { proportion 0.5; }
 }

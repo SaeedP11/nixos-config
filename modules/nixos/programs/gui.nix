@@ -65,6 +65,9 @@
       # ships no standalone package.
       kooha
 
+      # Download manager (multi-connection splitting, videos, torrents).
+      misterdownloadmanager
+
       # Documents. Nothing here opened a PDF before -- application/pdf resolved
       # to nothing at all, so a PDF saved out of Firefox and clicked in Thunar
       # did nothing. Papers is the GNOME 48 successor to Evince and fits the

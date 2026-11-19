@@ -51,6 +51,10 @@
       "x-scheme-handler/http" = "firefox.desktop";
       "x-scheme-handler/https" = "firefox.desktop";
 
+      # Torrents and magnet links
+      "x-scheme-handler/magnet" = "misterdownloadmanager.desktop";
+      "application/x-bittorrent" = "misterdownloadmanager.desktop";
+
       # Documents
       "application/pdf" = "org.gnome.Papers.desktop";
       # DjVu went to Okular by cache order; Papers reads it too and is the
