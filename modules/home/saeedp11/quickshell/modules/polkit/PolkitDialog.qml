@@ -43,8 +43,10 @@ Scope {
 
         onVisibleChanged: {
             if (visible) {
+                Panels.close();
                 password.text = "";
                 password.forceActiveFocus();
+                Qt.callLater(() => password.forceActiveFocus());
                 enter.restart();
             }
         }
@@ -62,14 +64,17 @@ Scope {
             function onAuthenticationFailed() {
                 shake.restart();
                 password.text = "";
-                password.forceActiveFocus();
+                Qt.callLater(() => password.forceActiveFocus());
+            }
+            function onIsResponseRequiredChanged() {
+                if (win.visible && root.flow?.isResponseRequired)
+                    Qt.callLater(() => password.forceActiveFocus());
             }
         }
 
         PanelSurface {
             id: card
             anchors.centerIn: parent
-            focus: true
             Keys.onEscapePressed: win.cancel()
 
             transform: Translate {
@@ -175,6 +180,12 @@ Scope {
                     border.width: 1
                     border.color: password.activeFocus ? Theme.alpha(Theme.accent, 0.7) : Theme.outline
 
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.IBeamCursor
+                        onClicked: password.forceActiveFocus()
+                    }
+
                     TextInput {
                         id: password
                         anchors.fill: parent
@@ -182,7 +193,7 @@ Scope {
                         anchors.rightMargin: 18
                         verticalAlignment: TextInput.AlignVCenter
                         focus: true
-                        enabled: root.flow?.isResponseRequired ?? false
+                        readOnly: !(root.flow?.isResponseRequired ?? false)
                         echoMode: root.flow?.responseVisible ? TextInput.Normal : TextInput.Password
                         passwordCharacter: "•"
                         color: Theme.fg

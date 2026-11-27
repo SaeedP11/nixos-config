@@ -49,6 +49,79 @@ SettingsPage {
 
     SettingSection {
         Layout.fillWidth: true
+        visible: Battery.has
+        title: "Charge limit"
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: Icons.shieldLock
+            tint: Power.hasThreshold ? (Power.thresholdEnabled ? Theme.tone(2) : Theme.tone(3)) : Theme.textDim
+            title: "Battery threshold"
+            description: {
+                if (!Power.thresholdProbed)
+                    return "Checking hardware compatibility...";
+                if (!Power.hasThreshold)
+                    return "Not supported on this laptop (no charge threshold interface exposed by the kernel).";
+                const base = Power.thresholdMode === "conservation"
+                    ? "Compatible · Conservation mode (hardware cap ~60%)."
+                    : "Compatible · Custom charge threshold.";
+                return Power.thresholdError !== "" ? base + " " + Power.thresholdError : base;
+            }
+            RowLayout {
+                spacing: 8
+                StyledText {
+                    visible: Power.thresholdProbed && !Power.hasThreshold
+                    text: "Unsupported"
+                    color: Theme.textFaint
+                    font.pointSize: Theme.fontSize - 1
+                }
+                Switch {
+                    visible: Power.hasThreshold
+                    enabled: !Power.thresholdBusy
+                    checked: Power.thresholdEnabled
+                    tint: Theme.tone(2)
+                    onToggled: Power.setThresholdEnabled(!Power.thresholdEnabled)
+                }
+            }
+        }
+
+        SettingRow {
+            Layout.fillWidth: true
+            visible: Power.hasCustomThreshold
+            icon: Icons.batteryCharging
+            tint: Power.thresholdEnabled ? Theme.tone(2) : Theme.textDim
+            title: "Stop charging at"
+            description: Power.thresholdEnabled ? "Charging stops at " + Power.thresholdValue + "% to reduce battery wear." : "Activate the threshold above to apply this limit."
+            Stepper {
+                from: 50
+                to: 95
+                step: 5
+                value: Power.thresholdValue
+                labelFor: v => v + "%"
+                onChanged: v => Power.setThresholdValue(v)
+            }
+        }
+
+        SettingRow {
+            Layout.fillWidth: true
+            visible: Power.hasCustomThreshold && Power.hasStartThreshold
+            icon: Icons.batteryCharging
+            tint: Power.thresholdEnabled ? Theme.tone(2) : Theme.textDim
+            title: "Start charging below"
+            description: "Wait until battery drops below this level before recharging (Auto = firmware default)."
+            Stepper {
+                from: 0
+                to: Math.max(0, Power.thresholdValue - 5)
+                step: 5
+                value: Power.thresholdStartValue
+                labelFor: v => v === 0 ? "Auto" : v + "%"
+                onChanged: v => Power.setThresholdStartValue(v)
+            }
+        }
+    }
+
+    SettingSection {
+        Layout.fillWidth: true
         visible: Power.hasProfiles
         title: "Performance"
 

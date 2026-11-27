@@ -7,8 +7,22 @@
 # The machine-independent half (logind's HandlePowerKey/IdleAction and
 # upower) stayed global in ../core/power.nix; zram and fstrim are in
 # ../core/storage.nix.
-{ ... }:
+{ pkgs, ... }:
 
+let
+  batteryThresholdPerm = pkgs.writeShellScript "battery-threshold-perm" ''
+    sysdir="$1"
+    for f in "$sysdir/charge_control_end_threshold" \
+             "$sysdir/charge_control_start_threshold" \
+             "$sysdir/charge_types" \
+             "$sysdir/conservation_mode"; do
+      if [ -e "$f" ]; then
+        ${pkgs.coreutils}/bin/chgrp wheel "$f"
+        ${pkgs.coreutils}/bin/chmod 0664 "$f"
+      fi
+    done
+  '';
+in
 {
   services.logind = {
     lidSwitch = "suspend";
@@ -26,4 +40,11 @@
   # which also switches them with the power source (services/Power.qml). This
   # replaced auto-cpufreq, which sets the governor itself and conflicts with it.
   services.power-profiles-daemon.enable = true;
+
+  # Let wheel users (and thus Quickshell's Power service) toggle battery charge
+  # thresholds / conservation mode in sysfs without a polkit password prompt.
+  services.udev.extraRules = ''
+    ACTION=="add|change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Battery", RUN+="${batteryThresholdPerm} /sys$devpath"
+    ACTION=="add", SUBSYSTEM=="platform", DRIVER=="ideapad_acpi", RUN+="${batteryThresholdPerm} /sys$devpath"
+  '';
 }

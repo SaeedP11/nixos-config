@@ -59,7 +59,7 @@ FloatingWindow {
             title: "Power & Battery",
             icon: Icons.batteryCharging,
             file: "PowerPage.qml",
-            keywords: "battery profile performance saver suspend sleep idle screen off timeout keep awake charge"
+            keywords: "battery profile performance saver suspend sleep idle screen off timeout keep awake charge threshold limit conservation"
         },
         {
             id: "notifications",

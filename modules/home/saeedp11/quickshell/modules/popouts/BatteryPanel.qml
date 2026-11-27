@@ -200,6 +200,43 @@ PanelSurface {
 
                 Card {
                     Layout.fillWidth: true
+                    visible: Power.hasThreshold
+                    implicitHeight: limitRow.implicitHeight + 24
+                    RowLayout {
+                        id: limitRow
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 10
+                        Icon {
+                            text: Icons.shieldLock
+                            color: Power.thresholdEnabled ? Theme.tone(2) : Theme.textDim
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            StyledText {
+                                text: "Charge limit"
+                                font.weight: Font.DemiBold
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: Power.hasCustomThreshold ? (Power.thresholdEnabled ? "Stops at " + Power.thresholdValue + "%" : "Off · charges to 100%") : (Power.thresholdEnabled ? "Conservation (~60%)" : "Off · charges to 100%")
+                                color: Theme.textDim
+                                font.pointSize: Theme.fontSize - 2
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Switch {
+                            enabled: !Power.thresholdBusy
+                            checked: Power.thresholdEnabled
+                            tint: Theme.tone(2)
+                            onToggled: Power.setThresholdEnabled(!Power.thresholdEnabled)
+                        }
+                    }
+                }
+
+                Card {
+                    Layout.fillWidth: true
                     implicitHeight: timerCol.implicitHeight + 24
                     ColumnLayout {
                         id: timerCol
