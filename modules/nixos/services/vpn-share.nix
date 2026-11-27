@@ -91,6 +91,27 @@ let
   stateDir = "/var/lib/vpn-share";
   passphraseFile = "${stateDir}/hotspot-passphrase";
 
+  # True (exit 0) when `chan` on `wifi`'s phy is marked no-IR, radar detection
+  # (DFS), or disabled, so hostapd cannot start an AP on it.
+  channelRestricted = pkgs.writeShellApplication {
+    name = "vpn-share-channel-restricted";
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.iw
+    ];
+    text = ''
+      wiphy=$(iw dev "$1" info 2>/dev/null | awk '$1 == "wiphy" { print $2; exit }')
+      [ -n "$wiphy" ] || exit 1
+      iw phy "phy$wiphy" channels 2>/dev/null | awk -v c="[$2]" '
+        $1 == "*" && index($0, c) {
+          bad = ($0 ~ /no IR|radar detection|disabled/) ? 1 : 0
+          exit
+        }
+        END { exit (bad ? 0 : 1) }
+      '
+    '';
+  };
+
   hotspotStart = pkgs.writeShellApplication {
     name = "vpn-share-hotspot-start";
     runtimeInputs = with pkgs; [
@@ -119,6 +140,14 @@ let
       trap - TERM INT
 
       if [ "$chan" -le 14 ]; then mode=g; else mode=a; fi
+
+      # A 5 GHz channel marked no-IR / DFS (radar detection) cannot be used
+      # for AP mode; fall back to 2.4 GHz channel 6 (allowed concurrently
+      # via `#channels <= 2` in `iw list`) instead of crash-looping hostapd.
+      if [ "$mode" = "a" ] && ${lib.getExe channelRestricted} ${wifi} "$chan"; then
+        chan=6
+        mode=g
+      fi
 
       if [ ! -s ${passphraseFile} ]; then
         p=$(head -c 32 /dev/urandom | base32)
@@ -319,21 +348,33 @@ in
         RuntimeDirectory = "vpn-share";
         RuntimeDirectoryMode = "0700";
         Restart = "always";
-        RestartSec = 2;
+        RestartSec = 5;
       };
     };
 
+    # Wi-Fi firmware resets across suspend/resume, leaving hostapd and
+    # vpnshare0 wedged until the service is restarted.
+    powerManagement.resumeCommands = lib.mkIf hotspot ''
+      ${pkgs.systemd}/bin/systemctl try-restart vpn-share-hotspot.service || true
+    '';
+
     networking.networkmanager.dispatcherScripts = lib.optional hotspot {
       source = pkgs.writeShellScript "vpn-share-hotspot-channel-sync" ''
-        if [ "$1" = "${wifi}" ] && { [ "$2" = "up" ] || [ "$2" = "dhcp4-change" ]; }; then
-          if ${pkgs.systemd}/bin/systemctl is-active --quiet vpn-share-hotspot.service; then
-            chan=$(${pkgs.iw}/bin/iw dev ${wifi} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
-            ap_chan=$(${pkgs.iw}/bin/iw dev ${ap} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
-            if [ -n "$chan" ] && [ -n "$ap_chan" ] && [ "$chan" != "$ap_chan" ]; then
-              ${pkgs.systemd}/bin/systemctl restart vpn-share-hotspot.service
+        case "$1:$2" in
+          "${wifi}:up"|"${wifi}:dhcp4-change"|"${wifi}:connectivity-change"|"${wifi}:reapply")
+            state=$(${pkgs.systemd}/bin/systemctl show -p ActiveState --value vpn-share-hotspot.service 2>/dev/null || true)
+            if [ "$state" = "active" ] || [ "$state" = "activating" ]; then
+              chan=$(${pkgs.iw}/bin/iw dev ${wifi} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
+              ap_chan=$(${pkgs.iw}/bin/iw dev ${ap} info 2>/dev/null | ${pkgs.gawk}/bin/awk '$1 == "channel" { print $2; exit }')
+              if [ -n "$chan" ] && [ -n "$ap_chan" ] && [ "$chan" != "$ap_chan" ]; then
+                if [ "$ap_chan" = "6" ] && ${lib.getExe channelRestricted} ${wifi} "$chan"; then
+                  exit 0
+                fi
+                ${pkgs.systemd}/bin/systemctl restart vpn-share-hotspot.service
+              fi
             fi
-          fi
-        fi
+            ;;
+        esac
       '';
       type = "basic";
     };
