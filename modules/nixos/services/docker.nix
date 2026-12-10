@@ -1,5 +1,5 @@
 # Container runtime.
-{ ... }:
+{ config, lib, ... }:
 
 {
   virtualisation.docker = {
@@ -24,5 +24,22 @@
       "172.19.0.2"
       "1.1.1.1"
     ];
+
+    # Weekly cleanup. Build cache had grown to 23 GB and filled / mid-build.
+    # The timer comes from autoPrune, but the stock command is `docker system
+    # prune`, which also removes stopped containers -- and the dev stack is
+    # usually stopped (enableOnBoot = false). So only build cache unused for
+    # a week and dangling (untagged) images go; containers, tagged images,
+    # networks and volumes stay.
+    autoPrune.enable = true;
   };
+
+  systemd.services.docker-prune.serviceConfig.ExecStart =
+    let
+      docker = lib.getExe config.virtualisation.docker.package;
+    in
+    lib.mkForce [
+      "${docker} builder prune --all --force --filter until=168h"
+      "${docker} image prune --force"
+    ];
 }
