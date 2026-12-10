@@ -1,27 +1,19 @@
-# Laptop: Intel CPU, Intel graphics, runs on battery.
+# Laptop: Intel CPU, Intel graphics (display), NVIDIA MX150 (compute), runs on battery.
 #
-# ## Why ../../modules/nixos/hardware/gpu/nvidia.nix is not imported
+# ## NVIDIA: proprietary driver, PRIME offload
 #
-# This machine does have a discrete NVIDIA GPU -- PCI 01:00.0 is 10de:1d10, a
-# GP108M, i.e. the Pascal-generation MX150 -- but that module sets
-# `hardware.nvidia.open = true`, and the open kernel module supports Turing
-# and newer only. The driver therefore never bound: nothing matching nvidia*
-# appeared in `lsmod`, 01:00.0/driver was empty, only the i915 card showed up
-# under /sys/class/drm, and `nvidia-smi` could not reach a driver at all.
+# PCI 01:00.0 is 10de:1d10, a GP108M, i.e. the Pascal-generation MX150. The
+# open kernel module supports Turing and newer only; with it the driver never
+# bound and `systemd-modules-load` spent 1.29s of every boot failing on
+# `nvidia_uvm` ("No such device"). So `hardware.nvidia.open = false` below:
+# the proprietary driver (stable, 570) does support Pascal.
 #
-# What it did do was cost 1.29s of every boot. `systemd-modules-load` spent
-# that long on a single line before giving up:
-#
-#     Failed to insert module 'nvidia_uvm': No such device
-#
-# and `firewall.service` is ordered after it, so the whole critical path
-# waited. It also carried ~1GB of nvidia-x11 in the closure and left
-# nvidia-suspend/resume/hibernate enabled for a device that was not there.
-#
-# To use the GPU instead of dropping it, import the module again and set
-# `hardware.nvidia.open = false` here, which the module now requires every
-# host to choose -- the proprietary driver does support Pascal. Boot
-# will be slower than it is now, because the modules will really load.
+# The display stays on the Intel GPU (PRIME offload); the MX150 is used for
+# compute -- Ollama's CUDA backend (../../modules/nixos/services/ollama.nix)
+# and `nvidia-smi` -- and for `nvidia-offload <cmd>`. The cost: ~1GB of
+# nvidia-x11 in the closure and a slower boot, since the modules really load.
+# To drop it again, remove the nvidia.nix import and the hardware.nvidia block,
+# and the CUDA lines in ollama.nix.
 { vars, hostName, ... }:
 
 {
@@ -30,6 +22,7 @@
 
     ../../modules/nixos/hardware/cpu/intel.nix
     ../../modules/nixos/hardware/gpu/intel.nix
+    ../../modules/nixos/hardware/gpu/nvidia.nix
     ../../modules/nixos/hardware/laptop.nix
 
     # Shares the VPN with the console and the TV over the wired port.
@@ -40,6 +33,16 @@
   ];
 
   networking.hostName = hostName;
+
+  hardware.nvidia = {
+    open = false; # Pascal: the open kernel module supports Turing and newer only
+    prime = {
+      offload.enable = true;
+      offload.enableOffloadCmd = true;
+      intelBusId = "PCI:0:2:0";
+      nvidiaBusId = "PCI:1:0:0";
+    };
+  };
 
   services.vpn-share.interface = "enp2s0";
   # false while the port is plugged into a router instead of the console/TV.
