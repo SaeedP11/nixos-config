@@ -39,6 +39,12 @@ in
     enable = true;
     alsa.enable = true;
     pulse.enable = true;
+
+    # UVC webcams are exposed twice (v4l2 and libcamera), which confuses apps
+    # picking a camera. Keep only the v4l2 source.
+    wireplumber.extraConfig."51-disable-libcamera" = {
+      "wireplumber.profiles".main."monitor.libcamera" = "disabled";
+    };
   };
 
   environment.etc."alsa-card-profile/mixer/profile-sets/default.conf".source =
