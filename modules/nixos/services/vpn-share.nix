@@ -102,7 +102,7 @@ let
     text = ''
       wiphy=$(iw dev "$1" info 2>/dev/null | awk '$1 == "wiphy" { print $2; exit }')
       [ -n "$wiphy" ] || exit 1
-      iw phy "phy$wiphy" channels 2>/dev/null | awk -v c="[$2]" '
+      iw phy "phy$wiphy" info 2>/dev/null | awk -v c="MHz [$2]" '
         $1 == "*" && index($0, c) {
           bad = ($0 ~ /no IR|radar detection|disabled/) ? 1 : 0
           exit
