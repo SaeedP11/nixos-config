@@ -173,8 +173,10 @@ Item {
                 // Encryption toggle & passphrase
                 Card {
                     Layout.fillWidth: true
+                    implicitHeight: encryptCol.implicitHeight + 24
 
                     ColumnLayout {
+                        id: encryptCol
                         anchors.fill: parent
                         anchors.margins: 12
                         spacing: 10
@@ -237,8 +239,10 @@ Item {
                 // Swap configuration
                 Card {
                     Layout.fillWidth: true
+                    implicitHeight: swapCol.implicitHeight + 24
 
                     ColumnLayout {
+                        id: swapCol
                         anchors.fill: parent
                         anchors.margins: 12
                         spacing: 10

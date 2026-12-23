@@ -189,11 +189,13 @@ Item {
         // Failure Alert Card
         Card {
             Layout.fillWidth: true
+            implicitHeight: failedRow.implicitHeight + 24
             visible: root.isFailed
             color: Theme.alpha(Theme.critical, 0.15)
             border.color: Theme.critical
 
             RowLayout {
+                id: failedRow
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 12
@@ -209,6 +211,7 @@ Item {
                         color: Theme.critical
                     }
                     StyledText {
+                        Layout.fillWidth: true
                         text: root.lastError?.message || "An error occurred during installation"
                         wrapMode: Text.WordWrap
                         color: Theme.fg

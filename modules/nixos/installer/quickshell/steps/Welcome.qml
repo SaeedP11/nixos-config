@@ -49,11 +49,13 @@ Item {
             // BIOS Warning if present
             Card {
                 Layout.fillWidth: true
+                implicitHeight: biosRow.implicitHeight + 24
                 visible: root.isBios
                 color: Theme.alpha(Theme.critical, 0.15)
                 border.color: Theme.critical
 
                 RowLayout {
+                    id: biosRow
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 10

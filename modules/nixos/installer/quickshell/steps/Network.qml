@@ -42,10 +42,12 @@ Item {
         // Connection Status Banner
         Card {
             Layout.fillWidth: true
+            implicitHeight: statusRow.implicitHeight + 28
             color: Network.online ? Theme.alpha(Theme.accent, 0.12) : Theme.alpha(Theme.critical, 0.12)
             border.color: Network.online ? Theme.accent : Theme.critical
 
             RowLayout {
+                id: statusRow
                 anchors.fill: parent
                 anchors.margins: 14
                 spacing: 14
@@ -67,6 +69,7 @@ Item {
                     }
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: Network.detail
                         color: Theme.textDim
                         font.pointSize: Theme.fontSize - 1
@@ -88,9 +91,11 @@ Item {
         // Wired connection status
         Card {
             Layout.fillWidth: true
+            implicitHeight: wiredRow.implicitHeight + 24
             visible: Network.hasWired
 
             RowLayout {
+                id: wiredRow
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 12
@@ -110,6 +115,7 @@ Item {
                     }
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: Network.wiredConnected ? "Connected" : "Cable unplugged or disconnected"
                         color: Network.wiredConnected ? Theme.accent : Theme.textDim
                         font.pointSize: Theme.fontSize - 1

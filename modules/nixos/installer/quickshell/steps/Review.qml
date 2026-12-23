@@ -53,8 +53,10 @@ Item {
             // 1. Locale Card
             Card {
                 Layout.fillWidth: true
+                implicitHeight: localeRow.implicitHeight + 24
 
                 RowLayout {
+                    id: localeRow
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 12
@@ -66,6 +68,7 @@ Item {
                         spacing: 2
                         StyledText { text: "Locale & Keyboard"; font.weight: Font.DemiBold }
                         StyledText {
+                            Layout.fillWidth: true
                             text: "Language: " + Installer.plan.locale.language + " • Keyboard: " + Installer.plan.locale.keyboardLayout + (Installer.plan.locale.keyboardVariant ? " (" + Installer.plan.locale.keyboardVariant + ")" : "") + " • Timezone: " + Installer.plan.locale.timeZone
                             color: Theme.textDim
                             font.pointSize: Theme.fontSize - 1
@@ -83,8 +86,10 @@ Item {
             // 2. Identity & User
             Card {
                 Layout.fillWidth: true
+                implicitHeight: profileRow.implicitHeight + 24
 
                 RowLayout {
+                    id: profileRow
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 12
@@ -96,6 +101,7 @@ Item {
                         spacing: 2
                         StyledText { text: "Profile & User Account"; font.weight: Font.DemiBold }
                         StyledText {
+                            Layout.fillWidth: true
                             text: "Profile: " + Installer.plan.profile.toUpperCase() + " • Hostname: " + Installer.plan.hostName + " • User: " + Installer.plan.user.name + " (" + Installer.plan.user.fullName + ")"
                             color: Theme.textDim
                             font.pointSize: Theme.fontSize - 1
@@ -113,8 +119,10 @@ Item {
             // 3. Disk & Partitioning
             Card {
                 Layout.fillWidth: true
+                implicitHeight: diskRow.implicitHeight + 24
 
                 RowLayout {
+                    id: diskRow
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 12
@@ -126,6 +134,7 @@ Item {
                         spacing: 2
                         StyledText { text: "Destination Disk & Partitioning"; font.weight: Font.DemiBold }
                         StyledText {
+                            Layout.fillWidth: true
                             text: "Target: " + Installer.plan.disk.target + " • Mode: " + Installer.plan.disk.mode.toUpperCase() + " • Filesystem: " + Installer.plan.disk.filesystem + (Installer.plan.disk.encryption?.enabled ? " (LUKS Encrypted)" : " (Unencrypted)") + " • Swap: " + (Installer.plan.disk.swap?.kind ?? "none")
                             color: Theme.textDim
                             font.pointSize: Theme.fontSize - 1
@@ -143,8 +152,10 @@ Item {
             // 4. Applications
             Card {
                 Layout.fillWidth: true
+                implicitHeight: appsRow.implicitHeight + 24
 
                 RowLayout {
+                    id: appsRow
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 12
@@ -156,6 +167,7 @@ Item {
                         spacing: 2
                         StyledText { text: "Optional Applications"; font.weight: Font.DemiBold }
                         StyledText {
+                            Layout.fillWidth: true
                             text: {
                                 const enabled = Object.keys(Installer.plan.apps || {}).filter(k => Installer.plan.apps[k]);
                                 return enabled.length > 0 ? enabled.join(", ") : "No optional applications selected";
@@ -179,10 +191,12 @@ Item {
             // Big Install confirmation trigger button
             Card {
                 Layout.fillWidth: true
+                implicitHeight: confirmRow.implicitHeight + 28
                 color: Theme.alpha(Theme.critical, 0.1)
                 border.color: Theme.critical
 
                 RowLayout {
+                    id: confirmRow
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 14
