@@ -33,6 +33,9 @@ Item {
         startInstall(false);
     }
 
+    // The footer's message. Never empty: that would enable Next.
+    onIsFailedChanged: Installer.problems = [isFailed ? "Installation did not finish" : "Installation in progress..."]
+
     function startInstall(resume) {
         root.isFailed = false;
         root.lastError = null;

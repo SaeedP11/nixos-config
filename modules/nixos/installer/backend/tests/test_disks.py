@@ -32,6 +32,14 @@ class DisksTest(unittest.TestCase):
         d = {x["path"]: x for x in disks.parse(load("lsblk-ext4-and-live.json"))}
         self.assertEqual(sum(x["isLiveMedium"] for x in d.values()), 1)
 
+    def test_floppy_and_empty_drives_hidden(self):
+        got = disks.parse({"blockdevices": [
+            {"path": "/dev/fd0", "maj:min": "2:0", "type": "disk", "size": 4096},
+            {"path": "/dev/sdb", "maj:min": "8:16", "type": "disk", "size": 0},
+            {"path": "/dev/vda", "maj:min": "252:0", "type": "disk", "size": 42949672960},
+        ]})
+        self.assertEqual([x["path"] for x in got], ["/dev/vda"])
+
     def test_test_mode_allow_list(self):
         got = disks.parse(load("lsblk-blank-nvme.json"), test_disk="/dev/nvme0n1")
         self.assertEqual([x["path"] for x in got], ["/dev/nvme0n1"])

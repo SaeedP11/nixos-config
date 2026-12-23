@@ -70,6 +70,9 @@ def parse(lsblk, test_disk=None):
     for d in lsblk.get("blockdevices", []):
         if d.get("type") != "disk":
             continue
+        # A floppy drive (block major 2) or an empty card reader is a "disk" too.
+        if (d.get("maj:min") or "").startswith("2:") or not d["size"]:
+            continue
         if test_disk is not None and d["path"] != test_disk:
             continue
         disks.append({
