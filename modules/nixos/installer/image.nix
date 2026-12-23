@@ -8,8 +8,12 @@
 }:
 
 {
+  # Not isoImage.isoName: the file is named after baseName, which that leaves alone.
+  image.baseName = lib.mkForce "nixos-installer-${
+    self.shortRev or self.dirtyShortRev or "dev"
+  }-x86_64";
+
   isoImage = {
-    isoName = "nixos-installer-${self.shortRev or self.dirtyShortRev or "dev"}-x86_64.iso";
     volumeID = "NIXOS_INSTALLER";
     squashfsCompression = "zstd -Xcompression-level 6";
     makeEfiBootable = true;
