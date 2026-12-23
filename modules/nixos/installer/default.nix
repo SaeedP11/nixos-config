@@ -55,6 +55,23 @@
 
   hardware.graphics.enable = true;
 
+  # Parts of nixpkgs' general-purpose ISO that this one has no use for, about
+  # 800 MB unpacked. NetworkManager's VPN plugins (240 MB) are kept on purpose:
+  # an install may need a VPN to reach the binary cache.
+  services.speechd.enable = false; # voices, on by default with graphics
+  boot.supportedFilesystems = {
+    cifs = lib.mkForce false; # brings samba
+    zfs = lib.mkForce false; # the wizard formats ext4 or btrfs only
+  };
+  # A nixpkgs channel; the install uses the flake's locked nixpkgs instead.
+  system.installer.channel.enable = false;
+  # stdenv and others for installing offline, which this installer cannot do.
+  system.extraDependencies = lib.mkForce [ ];
+  # The manual, and info and HTML pages. Man pages stay, for recovery.
+  documentation.nixos.enable = lib.mkForce false;
+  documentation.doc.enable = false;
+  documentation.info.enable = false;
+
   # Autologin straight into the installer; there is no login screen and no
   # password to know. Ctrl+Alt+F2 still gives a text login (the getty is not
   # touched) for recovery.
