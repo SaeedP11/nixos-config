@@ -15,11 +15,10 @@
   programs.adb.enable = true;
   users.users.${vars.username}.extraGroups = [ "adbusers" ];
 
-  environment.systemPackages = [
-    pkgs.scrcpy
-  ]
   # Switched per host in ../apps.nix.
-  ++ lib.optional config.apps.escrcpy.enable pkgs.escrcpy;
+  environment.systemPackages =
+    lib.optional config.apps.scrcpy.enable pkgs.scrcpy
+    ++ lib.optional config.apps.escrcpy.enable pkgs.escrcpy;
 
   # Wireless debugging pairs and connects through mDNS: the phone announces
   # _adb-tls-pairing._tcp and _adb-tls-connect._tcp, and adb's built-in

@@ -14,8 +14,9 @@
   ...
 }:
 
-# Switched per host in ../../nixos/apps.nix, together with FreeCAD itself.
-lib.mkIf osConfig.apps.freecad.enable {
+# Switched per host in ../../nixos/apps.nix: all of this connects FreeCAD to
+# Claude Code, so it needs both.
+lib.mkIf (osConfig.apps.freecad.enable && osConfig.apps.aiTools.enable) {
   # MCP Addon workbench; start its RPC server from the "FreeCAD MCP" toolbar
   # (or tick Auto-Start Server in its menu).
   xdg.dataFile."FreeCAD/Mod/FreeCADMCP".source = pkgs.freecad-mcp-addon;

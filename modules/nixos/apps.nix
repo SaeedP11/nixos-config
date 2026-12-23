@@ -11,8 +11,8 @@
 #
 # The options are declared at the NixOS level so that one switch covers both
 # halves of an app: the modules under ./programs and ./desktop read
-# `config.apps.*`, and ../home/saeedp11/{freecad,vscode}.nix read theirs as
-# `osConfig.apps.*`.
+# `config.apps.*`, and those under ../home/saeedp11 (freecad, gemini, packages,
+# vscode, xdg) read theirs as `osConfig.apps.*`.
 { lib, ... }:
 
 let
@@ -26,12 +26,15 @@ let
 in
 {
   options.apps = {
-    freecad = app "FreeCAD, with its MCP addon and the freecad-mcp server for Claude Code.";
+    freecad = app "FreeCAD; with the AI tools on, also its MCP addon and server for Claude Code.";
     libreoffice = app "LibreOffice.";
     godot = app "The Godot game engine.";
     chrome = app "Google Chrome, the second browser beside Firefox.";
     insomnia = app "Insomnia, the API client.";
-    escrcpy = app "Escrcpy, the Electron front end for scrcpy (scrcpy and adb stay regardless).";
+    scrcpy = app "scrcpy, Android screen mirroring from the terminal (adb stays regardless).";
+    escrcpy = app "Escrcpy, the Electron front end for scrcpy, which it bundles (adb stays regardless).";
+    waydroid = app "Waydroid, Android apps in a container.";
+    aiTools = app "AI coding tools: Claude Code, Codex, Antigravity CLI, spec-kit and rtk.";
     vscode = app "Visual Studio Code, with its settings and extensions.";
     nordzyCursor = app "The Nordzy cursor theme (phinger-cursors stays regardless).";
   };

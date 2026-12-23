@@ -9,11 +9,9 @@
 # the proprietary driver (stable, 570) does support Pascal.
 #
 # The display stays on the Intel GPU (PRIME offload); the MX150 is used for
-# compute -- Ollama's CUDA backend (../../modules/nixos/services/ollama.nix)
-# and `nvidia-smi` -- and for `nvidia-offload <cmd>`. The cost: ~1GB of
+# `nvidia-offload <cmd>` and compute. The cost: ~1GB of
 # nvidia-x11 in the closure and a slower boot, since the modules really load.
-# To drop it again, remove the nvidia.nix import and the hardware.nvidia block,
-# and the CUDA lines in ollama.nix.
+# To drop it again, remove the nvidia.nix import and the hardware.nvidia block.
 { vars, hostName, ... }:
 
 {
@@ -27,9 +25,6 @@
 
     # Shares the VPN with the console and the TV over the wired port.
     ../../modules/nixos/services/vpn-share.nix
-
-    # Local LLM for flixzone's AI gateway.
-    ../../modules/nixos/services/ollama.nix
   ];
 
   networking.hostName = hostName;

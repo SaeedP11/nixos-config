@@ -5,7 +5,8 @@
 # to networking.firewall.trustedInterfaces.
 { config, lib, pkgs, vars, ... }:
 
-{
+# Switched per host in ../apps.nix.
+lib.mkIf config.apps.waydroid.enable {
   # The waydroid overlay brings 1.6.x, which dropped the `-w` flag that the
   # 25.05 module still passes; match nixos-unstable's ExecStart.
   systemd.services.waydroid-container.serviceConfig.ExecStart =

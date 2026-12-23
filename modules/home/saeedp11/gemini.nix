@@ -7,53 +7,61 @@
 # The notification hook dispatches desktop notifications via `notify-send`
 # to report session progress and completion to the desktop environment
 # (Quickshell / notify-sound).
-{ pkgs, ... }:
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 {
   home.packages = [
     pkgs.libnotify
   ];
 
-  home.file.".gemini/config/hooks.json".text = builtins.toJSON {
-    os-notifications = {
-      enabled = true;
-      SessionStart = [
-        {
-          type = "command";
-          command = "~/.gemini/config/scripts/antigravity-notify.py";
-          timeout = 10;
-        }
-      ];
-      PreInvocation = [
-        {
-          type = "command";
-          command = "~/.gemini/config/scripts/antigravity-notify.py";
-          timeout = 10;
-        }
-      ];
-      Stop = [
-        {
-          type = "command";
-          command = "~/.gemini/config/scripts/antigravity-notify.py";
-          timeout = 10;
-        }
-      ];
-      PostToolUse = [
-        {
-          matcher = "*";
-          hooks = [
-            {
-              type = "command";
-              command = "~/.gemini/config/scripts/antigravity-notify.py";
-              timeout = 10;
-            }
-          ];
-        }
-      ];
+  # Switched per host in ../../nixos/apps.nix, together with `agy` itself.
+  home.file.".gemini/config/hooks.json" = lib.mkIf osConfig.apps.aiTools.enable {
+    text = builtins.toJSON {
+      os-notifications = {
+        enabled = true;
+        SessionStart = [
+          {
+            type = "command";
+            command = "~/.gemini/config/scripts/antigravity-notify.py";
+            timeout = 10;
+          }
+        ];
+        PreInvocation = [
+          {
+            type = "command";
+            command = "~/.gemini/config/scripts/antigravity-notify.py";
+            timeout = 10;
+          }
+        ];
+        Stop = [
+          {
+            type = "command";
+            command = "~/.gemini/config/scripts/antigravity-notify.py";
+            timeout = 10;
+          }
+        ];
+        PostToolUse = [
+          {
+            matcher = "*";
+            hooks = [
+              {
+                type = "command";
+                command = "~/.gemini/config/scripts/antigravity-notify.py";
+                timeout = 10;
+              }
+            ];
+          }
+        ];
+      };
     };
   };
 
-  home.file.".gemini/config/scripts/antigravity-notify.py" = {
+  home.file.".gemini/config/scripts/antigravity-notify.py" = lib.mkIf osConfig.apps.aiTools.enable {
     source = ./gemini/antigravity-notify.py;
     executable = true;
   };

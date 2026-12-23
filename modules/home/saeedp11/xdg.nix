@@ -21,7 +21,7 @@
 # "Set as default" in a file manager's Open With dialog, and `xdg-mime
 # default` on the command line, both stop taking effect -- they write to
 # this file. Add the association here and rebuild instead.
-{ ... }:
+{ lib, osConfig, ... }:
 
 {
   # Preference order for `Terminal=true` desktop entries, read by the
@@ -39,9 +39,6 @@
     defaultApplications = {
       "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
       "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
-      # Claude Code installs this handler into ~/.local/share/applications;
-      # it is what makes a claude-cli:// link resume a session.
-      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
 
       # Folders. See the note above: this was baobab.
       "inode/directory" = "thunar.desktop";
@@ -138,7 +135,14 @@
       "application/x-xz" = "org.gnome.FileRoller.desktop";
       "application/x-bzip2" = "org.gnome.FileRoller.desktop";
       "application/x-bzip2-compressed-tar" = "org.gnome.FileRoller.desktop";
-
+    }
+    # These two follow the switches in ../../nixos/apps.nix.
+    // lib.optionalAttrs osConfig.apps.aiTools.enable {
+      # Claude Code installs this handler into ~/.local/share/applications;
+      # it is what makes a claude-cli:// link resume a session.
+      "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+    }
+    // lib.optionalAttrs osConfig.apps.waydroid.enable {
       # Android (../../nixos/programs/waydroid.nix). Opening an .apk installs
       # it into Waydroid (an .apk is a zip, so File Roller would claim it
       # otherwise), and market:// links from host apps open Play Store in
