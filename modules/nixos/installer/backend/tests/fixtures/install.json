@@ -1,0 +1,24 @@
+{
+  "profile": "laptop",
+  "hostName": "vm-test",
+  "user": {
+    "name": "alice",
+    "fullName": "Alice",
+    "passwordFile": "/var/lib/installer-secrets/alice.hash"
+  },
+  "locale": {
+    "language": "en_US.UTF-8",
+    "keyboardLayout": "us",
+    "keyboardVariant": "",
+    "timeZone": "UTC"
+  },
+  "swap": {
+    "kind": "file",
+    "sizeGiB": 2,
+    "path": "/swapfile"
+  },
+  "apps": {
+    "freecad": false,
+    "vscode": true
+  }
+}

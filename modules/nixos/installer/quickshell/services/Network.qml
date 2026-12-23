@@ -40,7 +40,7 @@ Singleton {
     function checkOnline() {
         if (checking) return;
         checking = true;
-        Installer.run(["installer-backend", "net-check"], "", line => {
+        Installer.backend(["net-check"], "", line => {
             try {
                 const res = JSON.parse(line);
                 root.online = !!res.online;

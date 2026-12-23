@@ -12,14 +12,10 @@ Item {
     id: root
 
     property bool showLogViewer: false
-    property string logContent: ""
+    readonly property string logContent: Installer.log
 
     Component.onCompleted: {
         Installer.problems = [];
-        // Read install log if available
-        Installer.run(["cat", "/mnt/etc/nixos/install/install.log"], "", line => {
-            root.logContent += line + "\n";
-        }, code => {});
     }
 
     ColumnLayout {
@@ -156,7 +152,7 @@ Item {
                     Item { Layout.fillWidth: true }
                     Button {
                         text: "Close"
-                        icon: Icons.x
+                        icon: Icons.close
                         onClicked: root.showLogViewer = false
                     }
                 }

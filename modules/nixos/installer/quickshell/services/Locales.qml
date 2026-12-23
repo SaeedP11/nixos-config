@@ -2,6 +2,7 @@ pragma Singleton
 
 // Manages locale lists (languages, keyboard layouts, time zones)
 // and applies live keyboard layout & timezone changes.
+// Not called Locale: QtQml has a type of that name, which would win.
 // Implements T024 & T025 of specs/003-quickshell-os-installer.
 import QtQuick
 import Quickshell

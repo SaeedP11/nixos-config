@@ -17,7 +17,7 @@ Item {
     Component.onCompleted: {
         validate();
         // Check firmware via backend disks command
-        Installer.run(["installer-backend", "disks"], "", line => {
+        Installer.backend(["disks"], "", line => {
             try {
                 const data = JSON.parse(line);
                 if (data.firmware === "bios") {
@@ -92,7 +92,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 6
                         clip: true
-                        model: Locale.languages
+                        model: Locales.languages
 
                         delegate: ListRow {
                             required property var modelData
@@ -102,6 +102,7 @@ Item {
                             active: Installer.plan.locale.language === modelData.id
                             onClicked: {
                                 Installer.plan.locale.language = modelData.id;
+                                Installer.planChanged();
                             }
                         }
                     }
@@ -133,7 +134,7 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 6
                             clip: true
-                            model: Locale.keymaps
+                            model: Locales.keymaps
 
                             delegate: ListRow {
                                 required property var modelData
@@ -144,7 +145,8 @@ Item {
                                 onClicked: {
                                     Installer.plan.locale.keyboardLayout = modelData.id;
                                     Installer.plan.locale.keyboardVariant = "";
-                                    Locale.applyKeyboard(modelData.id, "");
+                                    Installer.planChanged();
+                                    Locales.applyKeyboard(modelData.id, "");
                                 }
                             }
                         }
@@ -162,7 +164,7 @@ Item {
                             anchors.margins: 6
                             clip: true
                             model: {
-                                const km = Locale.keymaps.find(k => k.id === Installer.plan.locale.keyboardLayout);
+                                const km = Locales.keymaps.find(k => k.id === Installer.plan.locale.keyboardLayout);
                                 return km ? km.variants : [""];
                             }
 
@@ -173,7 +175,8 @@ Item {
                                 active: Installer.plan.locale.keyboardVariant === modelData
                                 onClicked: {
                                     Installer.plan.locale.keyboardVariant = modelData;
-                                    Locale.applyKeyboard(Installer.plan.locale.keyboardLayout, modelData);
+                                    Installer.planChanged();
+                                    Locales.applyKeyboard(Installer.plan.locale.keyboardLayout, modelData);
                                 }
                             }
                         }
@@ -228,8 +231,8 @@ Item {
                     anchors.margins: 6
                     clip: true
                     model: {
-                        if (!root.searchTz) return Locale.timezones;
-                        return Locale.timezones.filter(tz => tz.toLowerCase().includes(root.searchTz));
+                        if (!root.searchTz) return Locales.timezones;
+                        return Locales.timezones.filter(tz => tz.toLowerCase().includes(root.searchTz));
                     }
 
                     delegate: ListRow {
@@ -239,7 +242,8 @@ Item {
                         active: Installer.plan.locale.timeZone === modelData
                         onClicked: {
                             Installer.plan.locale.timeZone = modelData;
-                            Locale.applyTimezone(modelData);
+                            Installer.planChanged();
+                            Locales.applyTimezone(modelData);
                         }
                     }
                 }

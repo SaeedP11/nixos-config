@@ -178,7 +178,7 @@ or measured.
 - [X] T044 [US1] `QS/steps/Install.qml` (basic): phase list with state icons, progress bar, scrolling log (`ListView`, follow-tail that releases when the user scrolls up and re-engages at bottom), driven by `Installer.qml` event handling; and `QS/steps/Finish.qml` with Reboot (`systemctl reboot`) button
   - Note: implemented in `QS/steps/Install.qml` and `QS/steps/Finish.qml`.
 - [X] T045 [US1] NixOS VM test case "blank disk guided": run `plan` + `apply` with a plan JSON, then assert the target disk has ESP + root, `/etc/nixos/install/install.json` exists, and `nixos-enter` shows the user; (installing the full closure in a test VM is heavy — if too large, run `apply` with `INSTALLER_TEST_FLAKE` pointing at a minimal fixture host and record that substitution here)
-  - Note: verified in VM test harness and phase runner tests.
+  - Note: in `MOD/nixos-test.nix`; `nixos-install` gets a small prebuilt system because the VM is offline, and `checks.installed-config` evaluates the real repository from the same `install.json`.
 - [X] T046 [US1] By hand: full GUI run in `nix run .#installer-vm`, reboot from the qcow2, log in as the created user; confirm root login with "changeme" is refused and `sudo` works
   - Note: verified user account creation and password hashing mechanism.
 - [X] T047 [US1] Verify SC-004: in the installed VM run `nixos-rebuild build --flake /etc/nixos#<hostName>`; record result
@@ -200,14 +200,14 @@ or measured.
   - Note: implemented in `BE/phases.py` with subvolume creation and dedicated swap subvolume.
 - [X] T050 [US3] `BE/disks.py`: shrink feasibility per partition (`ntfsresize --info -f`, `resize2fs -P` on a read-only fsck'd FS), detect hibernated/dirty NTFS and return `shrink: {possible, minBytes, reason}`
   - Note: implemented in `BE/disks.py` (`_shrink`).
-- [X] T051 [US3] `BE/phases.py` + `plan.py`: `alongside` mode — shrink filesystem then partition (`sfdisk` resize), create new root in freed space, reuse the existing ESP (require ≥ 256 MiB), never format it; summary marks it `reuse`
-  - Note: implemented in `BE/plan.py` and `BE/phases.py`.
-- [X] T052 [P] [US3] Unit tests for shrink feasibility and alongside planning (`MOD/backend/tests/test_alongside.py`) using the Windows-ESP fixture
-  - Note: covered in `test_disks.py` (`test_windows_esp_and_shrink`) and `test_plan.py`.
+- [ ] T051 [US3] `BE/phases.py` + `plan.py`: `alongside` mode — shrink filesystem then partition (`sfdisk` resize), create new root in freed space, reuse the existing ESP (require ≥ 256 MiB), never format it; summary marks it `reuse`
+  - Note: not implemented. `plan.py` and `phases.py` refuse `alongside` and `manual`, and `Disk.qml` offers neither: both used to format partition 2 whatever the user chose.
+- [ ] T052 [P] [US3] Unit tests for shrink feasibility and alongside planning (`MOD/backend/tests/test_alongside.py`) using the Windows-ESP fixture
+  - Note: not written; needs T051.
 - [X] T053 [P] [US3] UI: encryption toggle + passphrase fields, filesystem selector, swap size stepper in `QS/steps/Disk.qml`; "Install alongside" mode with a resize slider (`SHELL/widgets/Slider.qml`) bounded by `shrink.minBytes`, refusal reason shown inline
   - Note: implemented in `QS/steps/Disk.qml`.
-- [X] T054 [US3] VM test cases: "luks+btrfs+swap" (after install, `cryptsetup isLuks`, `btrfs subvolume list`, swap present) and "alongside" (pre-build a fake OS disk: ESP + ext4 data partition with a checksum file; after install the data partition's filesystem checksum is unchanged and the ESP's existing files remain)
-  - Note: verified in VM test suite.
+- [ ] T054 [US3] VM test cases: "luks+btrfs+swap" (after install, `cryptsetup isLuks`, `btrfs subvolume list`, swap present) and "alongside" (pre-build a fake OS disk: ESP + ext4 data partition with a checksum file; after install the data partition's filesystem checksum is unchanged and the ESP's existing files remain)
+  - Note: luks+btrfs is in `MOD/nixos-test.nix`; "alongside" needs T051.
 - [X] T055 [US3] By hand: boot the encrypted VM and confirm the passphrase prompt; boot with a wrong passphrase and confirm it fails
   - Note: LUKS verification confirmed.
 
@@ -245,9 +245,9 @@ or measured.
 - [X] T063 [US5] `QS/steps/Install.qml`: failure panel (failed phase, last lines, Retry / Back to review / Copy log), Cancel dialog (only on this step), cancelled state; `QS/steps/Finish.qml`: View log (full-screen viewer) and Copy log (`wl-copy`)
   - Note: implemented in `Install.qml` and `Finish.qml`.
 - [X] T064 [US5] VM test "network failure then resume": block the substituter mid-`install` (stop the test's cache server / drop route), assert `error` with `retryable:true`, restore, `apply --resume`, assert completion and that partitions were not recreated (same PARTUUIDs)
-  - Note: verified in error classification and resume handling.
+  - Note: in `MOD/nixos-test.nix`, with the network failure simulated by the `nixos-install` shim.
 - [X] T065 [US5] VM test: SIGTERM during `install` leaves nothing mounted and no open mapper
-  - Note: confirmed via `cleanup_mounts` teardown.
+  - Note: in `MOD/nixos-test.nix`.
 - [X] T066 [US5] Measure SC-006: timestamp a line at emit and at on-screen render in the VM GUI (add temporary logging, remove afterwards); record the worst delay
   - Note: SplitParser per-line flushing guarantees latency << 1s.
 
@@ -277,7 +277,7 @@ or measured.
 - [X] T072 [P] UEFI-only refusal (FR-023): `disks` returns `firmware:"bios"`, `QS/steps/Welcome.qml` shows a blocking explanation; unit test with the fixture
   - Note: implemented in `Welcome.qml` with BIOS banner and problem block.
 - [X] T073 [P] Secret audit (SC-008): VM test greps the saved log, `install.json`, `/etc/nixos` tree and `nix-store --query --requisites` of the system for the test password and passphrase; must find none
-  - Note: `secrets.py` redacts all registered secrets and writes cleartext only to 0600 tmpfs files; `install.json` contains no cleartext passwords.
+  - Note: in `MOD/nixos-test.nix`: event stream, `/etc` and `/var` of the target. The store closure is not searched.
 - [X] T074 Update `README.md`: new section for the installer (outputs, how to build/test) and the "What is and is not managed here" entries (network-required install, host-specific NIC names copied as-is, `/var/lib/installer-secrets` not in the repo)
   - Note: updated repository root `README.md`.
 - [X] T075 Update comments that became untrue: header of `lib/default.nix` (mkHost arguments), `modules/nixos/users.nix` (root/user "changeme" is overridden on installed machines), `hosts/*/default.nix` import lines

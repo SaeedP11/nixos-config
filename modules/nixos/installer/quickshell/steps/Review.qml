@@ -11,28 +11,22 @@ import qs.widgets
 Item {
     id: root
 
-    property bool showConfirmModal: false
-
     Component.onCompleted: {
-        Installer.problems = [];
-        // Ensure fresh plan validation
-        Installer.run(["installer-backend", "plan"], JSON.stringify(Installer.plan), line => {
+        // Nothing can be confirmed until the backend has checked this exact plan
+        Installer.problems = ["Checking the installation plan..."];
+        let answered = false;
+        Installer.backend(["plan"], JSON.stringify(Installer.plan), line => {
             try {
                 const res = JSON.parse(line);
-                if (res.summary?.confirmToken) {
-                    Installer.plan.confirmToken = res.summary.confirmToken;
-                    Installer.plan.summary = res.summary;
-                }
+                Installer.plan.confirmToken = res.summary?.confirmToken ?? "";
+                Installer.plan.summary = res.summary;
+                Installer.planChanged();
+                Installer.problems = res.error ? [res.error.message] : res.problems;
+                answered = true;
             } catch (e) {}
-        }, code => {});
-    }
-
-    // Intercept Next click on review step
-    Connections {
-        target: Installer
-        function onStepIndexChanged() {
-            // No-op
-        }
+        }, code => {
+            if (!answered) Installer.problems = ["The disk planner failed (exit code " + code + ")"];
+        });
     }
 
     ColumnLayout {
@@ -80,7 +74,7 @@ Item {
 
                     Button {
                         text: "Edit"
-                        icon: Icons.edit
+                        icon: Icons.pencil
                         onClicked: Installer.gotoStep("welcome")
                     }
                 }
@@ -110,7 +104,7 @@ Item {
 
                     Button {
                         text: "Edit"
-                        icon: Icons.edit
+                        icon: Icons.pencil
                         onClicked: Installer.gotoStep("profile")
                     }
                 }
@@ -140,7 +134,7 @@ Item {
 
                     Button {
                         text: "Edit"
-                        icon: Icons.edit
+                        icon: Icons.pencil
                         onClicked: Installer.gotoStep("disk")
                     }
                 }
@@ -174,7 +168,7 @@ Item {
 
                     Button {
                         text: "Edit"
-                        icon: Icons.edit
+                        icon: Icons.pencil
                         onClicked: Installer.gotoStep("apps")
                     }
                 }
@@ -207,7 +201,8 @@ Item {
                         icon: Icons.arrowRight
                         filled: true
                         danger: true
-                        onClicked: root.showConfirmModal = true
+                        enabled: Installer.canNext
+                        onClicked: Installer.next()
                     }
                 }
             }
@@ -216,11 +211,8 @@ Item {
 
     // Modal Confirmation Dialog
     ConfirmDestroy {
-        visible: root.showConfirmModal
-        onCancelled: root.showConfirmModal = false
-        onConfirmed: {
-            root.showConfirmModal = false;
-            Installer.next(); // Advances to "install" step
-        }
+        visible: Installer.confirming
+        onCancelled: Installer.confirming = false
+        onConfirmed: phrase => Installer.confirmInstall(phrase)
     }
 }

@@ -14,7 +14,7 @@ Item {
     property real totalAppSizeMiB: 0
 
     Component.onCompleted: {
-        Installer.run(["installer-backend", "catalog"], "", line => {
+        Installer.backend(["catalog"], "", line => {
             try {
                 const cat = JSON.parse(line);
                 root.catalogApps = cat.apps || [];
@@ -43,6 +43,7 @@ Item {
             }
         }
         root.totalAppSizeMiB = sum;
+        Installer.planChanged();
     }
 
     ColumnLayout {

@@ -37,7 +37,7 @@ Card {
             spacing: 10
 
             Icon {
-                text: root.disk?.removable ? Icons.usb : Icons.disk
+                text: Icons.disk
                 color: root.selected ? Theme.accent : root.isLive ? Theme.critical : Theme.fg
             }
 

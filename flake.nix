@@ -120,6 +120,32 @@
               }
               || throw "app-sizes.json and apps.nix disagree: ${builtins.toJSON catalog.drift}";
             pkgs.runCommand "catalog-drift" { } "touch $out";
+
+          # An installed machine evaluates from what the backend writes: this
+          # install.json is the one tests/test_phases.py holds the backend to.
+          # Evaluated only, not built.
+          installed-config =
+            let
+              fixtures = ./modules/nixos/installer/backend/tests/fixtures;
+              install = builtins.fromJSON (builtins.readFile (fixtures + "/install.json"));
+              host = mkHost {
+                inherit (install) hostName profile;
+                install = install // {
+                  hardwareConfiguration = fixtures + "/hardware-configuration.nix";
+                };
+              };
+            in
+            pkgs.writeText "installed-config" (
+              builtins.unsafeDiscardStringContext host.config.system.build.toplevel.drvPath
+            );
+
+          installer-backend-unit =
+            pkgs.runCommand "installer-backend-unit" { nativeBuildInputs = [ pkgs.python3 ]; }
+              ''
+                cd ${./modules/nixos/installer/backend}
+                PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -t . -v
+                touch $out
+              '';
         }
         // pkgs.lib.optionalAttrs (system == "x86_64-linux") {
           installer-vm = import ./modules/nixos/installer/nixos-test.nix { inherit pkgs self; };

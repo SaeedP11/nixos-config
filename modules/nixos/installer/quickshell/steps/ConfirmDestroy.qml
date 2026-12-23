@@ -16,7 +16,7 @@ Rectangle {
     readonly property string requiredPhrase: summary.confirmPhrase || ""
     readonly property bool phraseMatches: typedPhrase.trim() === requiredPhrase && requiredPhrase.length > 0
 
-    signal confirmed
+    signal confirmed(string phrase)
     signal cancelled
 
     anchors.fill: parent
@@ -149,7 +149,7 @@ Rectangle {
                     danger: true
                     enabled: root.phraseMatches
                     icon: Icons.trash
-                    onClicked: root.confirmed()
+                    onClicked: root.confirmed(root.typedPhrase.trim())
                 }
             }
         }

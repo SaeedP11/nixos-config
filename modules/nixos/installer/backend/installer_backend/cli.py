@@ -1,8 +1,7 @@
 """installer-backend command line (contracts/backend-cli.md).
 
 Success: exit 0 and JSON on stdout. Failure: non-zero and
-{"error": {"code", "message"}} on stdout. plan/apply are stubs until the
-partitioning phases are implemented; they already return contract-shaped JSON.
+{"error": {"code", "message"}} on stdout.
 """
 
 import argparse
@@ -64,15 +63,22 @@ def cmd_apply(args):
     planned = plan.validate_and_plan(plan_data, test=args.test)
     if not planned["valid"]:
         return _fail("invalid-plan", "; ".join(planned["problems"]))
-    if planned["summary"]["confirmToken"] != plan_data.get("confirmToken"):
-        return _fail("stale-plan", "confirmToken does not match current disk state or actions", exit_code=EXIT_STALE)
     from . import phases
-    return phases.run_apply(plan_data, resume=getattr(args, "resume", False))
+    if phases.running_apply():
+        return _fail("busy", "Another installation is already running")
+    token, identity = plan_data.get("confirmToken"), planned["identity"]
+    resume = args.resume and phases.may_resume(token, identity)
+    if not resume and planned["summary"]["confirmToken"] != token:
+        return _fail("stale-plan", "confirmToken does not match current disk state or actions", exit_code=EXIT_STALE)
+    return phases.run_apply(plan_data, resume=resume, token=token, identity=identity)
 
 
 def cmd_cleanup(args):
     from . import phases
-    phases.cleanup_mounts()
+    if not phases.stop_running_apply():
+        return _fail("busy", "The running installation did not stop")
+    if not phases.cleanup_mounts():
+        return _fail("busy", "/mnt could not be unmounted")
     _out({"unmounted": ["/mnt"], "closed": ["cryptroot"]})
     return 0
 

@@ -165,7 +165,7 @@ Item {
                 delegate: ListRow {
                     required property var modelData
                     width: wifiListView.width
-                    icon: modelData.signal > 60 ? Icons.wifi : Icons.wifiLow
+                    icon: Icons.wifi
                     title: modelData.ssid
                     subtitle: (modelData.security || "Open") + (modelData.inUse ? " • Connected" : "")
                     mark: modelData.inUse ? Icons.check : ""

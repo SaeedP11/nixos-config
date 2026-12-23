@@ -18,6 +18,7 @@
   ntfs3g,
   parted,
   gptfdisk,
+  git,
   nixos-install-tools,
   mkpasswd,
   curl,
@@ -56,6 +57,7 @@ python3Packages.buildPythonApplication {
           ntfs3g
           parted
           gptfdisk
+          git
           nixos-install-tools
           mkpasswd
           curl

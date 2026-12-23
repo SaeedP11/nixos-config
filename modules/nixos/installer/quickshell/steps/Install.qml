@@ -36,11 +36,12 @@ Item {
     function startInstall(resume) {
         root.isFailed = false;
         root.lastError = null;
-        const cmd = ["installer-backend", "apply"];
-        if (resume) cmd.push("--resume");
+        Installer.installing = true;
+        const args = ["apply"];
+        if (resume) args.push("--resume");
 
         const planJson = JSON.stringify(Installer.plan);
-        Installer.run(cmd, planJson, line => {
+        Installer.backend(args, planJson, line => {
             try {
                 const ev = JSON.parse(line);
                 handleEvent(ev);
@@ -48,6 +49,7 @@ Item {
                 appendLog(line);
             }
         }, code => {
+            Installer.installing = false;
             if (code !== 0 && !root.isFailed) {
                 root.isFailed = true;
                 root.lastError = {
@@ -76,10 +78,16 @@ Item {
             appendLog("ERROR: " + ev.message);
         } else if (ev.t === "done") {
             Installer.problems = [];
+            Installer.log = root.logLines.join("\n");
             Installer.progress = 100;
             Installer.next(); // Advances to finish step
         } else if (ev.t === "cancelled") {
             appendLog("Installation cancelled. Disk state: " + ev.diskState);
+        } else if (ev.error) {
+            // Refused before the first phase (stale plan, already running)
+            root.isFailed = true;
+            root.lastError = { code: ev.error.code, message: ev.error.message, retryable: false };
+            appendLog("ERROR: " + ev.error.message);
         }
     }
 
@@ -141,7 +149,7 @@ Item {
                                 if (st === "done") return Icons.check;
                                 if (st === "running") return Icons.refresh;
                                 if (st === "failed") return Icons.alarm;
-                                return Icons.circle;
+                                return Icons.workspaceDot;
                             }
                             color: {
                                 const st = root.phaseStates[parent.parent.modelData.id];
@@ -267,7 +275,7 @@ Item {
 
             Button {
                 text: root.autoScroll ? "Pause Follow" : "Follow Log"
-                icon: Icons.down
+                icon: Icons.chevronDown
                 onClicked: {
                     root.autoScroll = !root.autoScroll;
                     if (root.autoScroll) logListView.positionViewAtEnd();
@@ -276,7 +284,7 @@ Item {
 
             Button {
                 text: "Cancel Installation"
-                icon: Icons.x
+                icon: Icons.close
                 danger: true
                 visible: !root.isFailed
                 onClicked: root.showCancelConfirm = true
@@ -330,7 +338,10 @@ Item {
                         filled: true
                         onClicked: {
                             root.showCancelConfirm = false;
-                            Installer.run(["installer-backend", "cleanup"], "", l => {}, c => {
+                            // Stops `apply` first, then unmounts
+                            Installer.backend(["cleanup"], "", l => appendLog(l), c => {
+                                if (c !== 0) return;
+                                Installer.installing = false;
                                 Installer.gotoStep("review");
                             });
                         }

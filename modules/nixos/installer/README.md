@@ -9,6 +9,10 @@ A lightweight, beautiful, keyboard-driven installer for NixOS built on Quickshel
 - **Backend**: Python 3 stdlib package `installer-backend` (`backend/installer_backend/`) running under passwordless sudo.
 - **Reproducible Target**: Writes declarative `install/install.json` and generated hardware configuration to target `/etc/nixos` before invoking `nixos-install`.
 
+## Limitations
+
+Only "Erase Entire Disk" is implemented, with ext4 or btrfs, optional LUKS2 and an optional swapfile. The backend refuses the `alongside` and `manual` disk modes and swap partitions.
+
 ## Rehearsal & Testing in QEMU (US7)
 
 To test the installer safely in a virtual machine without affecting any host disks:

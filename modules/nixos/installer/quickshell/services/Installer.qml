@@ -37,7 +37,14 @@ Singleton {
     property int maxReachedStepIndex: 0
     readonly property string currentStep: steps[stepIndex] ?? ""
 
-    // Install plan data model (contracts/install-plan.md)
+    // The erase confirmation is open (steps/Review.qml, steps/ConfirmDestroy.qml)
+    property bool confirming: false
+    // `apply` is running; the install step cannot be left until it has ended
+    property bool installing: false
+
+    // Install plan data model (contracts/install-plan.md). It is changed in
+    // place, which QML does not see: call planChanged() after every change or
+    // the bindings that read it go stale.
     property var plan: ({
         locale: {
             language: "en_US.UTF-8",
@@ -81,6 +88,8 @@ Singleton {
     // Install progress state
     property string phase: "idle"
     property int progress: 0
+    // The finished install's log, for steps/Finish.qml
+    property string log: ""
 
     // Helper process component for executing backend commands
     Component {
@@ -126,9 +135,40 @@ Singleton {
         });
     }
 
+    // Runs installer-backend as root, which reading partition tables needs as
+    // much as writing them (the ISO's sudo asks no password). Not in a window on
+    // someone's desktop, unless a test disk confines it.
+    function backend(args, stdin, onLine, onDone) {
+        const testDisk = Quickshell.env("INSTALLER_TEST_DISK") ?? "";
+        let cmd = [];
+        if (!floating || testDisk !== "") cmd = ["sudo", "-n"];
+        if (testDisk !== "") cmd = cmd.concat(["env", "INSTALLER_TEST_DISK=" + testDisk]);
+        cmd = cmd.concat(["installer-backend"], args);
+        if (testMode) cmd.push("--test");
+        return run(cmd, stdin, onLine, onDone);
+    }
+
     // Step navigation methods
     function next() {
-        if (canNext && stepIndex < steps.length - 1) {
+        if (!canNext) return;
+        if (currentStep === "review") {
+            // Every way forward (button, Enter, Ctrl+Right, IPC) comes through
+            // here, so none of them can start the install unconfirmed.
+            confirming = true;
+        } else {
+            advance();
+        }
+    }
+
+    function confirmInstall(phrase) {
+        const required = plan.summary?.confirmPhrase ?? "";
+        if (currentStep !== "review" || !canNext || required === "" || phrase !== required) return;
+        confirming = false;
+        advance();
+    }
+
+    function advance() {
+        if (stepIndex < steps.length - 1) {
             stepIndex++;
             if (stepIndex > maxReachedStepIndex) {
                 maxReachedStepIndex = stepIndex;
@@ -137,14 +177,17 @@ Singleton {
     }
 
     function back() {
-        if (stepIndex > 0) {
+        if (stepIndex > 0 && !installing && currentStep !== "finish") {
+            confirming = false;
             stepIndex--;
         }
     }
 
     function gotoStep(stepName) {
         const idx = steps.indexOf(stepName);
-        if (idx >= 0 && idx <= maxReachedStepIndex) {
+        // Entering "install" starts it: only confirmInstall() may.
+        if (idx >= 0 && idx <= maxReachedStepIndex && stepName !== "install" && !installing) {
+            confirming = false;
             stepIndex = idx;
         }
     }

@@ -50,6 +50,17 @@ def compute_confirm_token(actions, touched_disks_info):
     return hasher.hexdigest()
 
 
+def compute_identity(actions, touched_disks_info):
+    """Hash what stays the same once partitioning has started: the actions and the disk itself.
+
+    `apply --resume` cannot recheck confirmToken, which covers the partition
+    table the first run has since replaced (phases.may_resume).
+    """
+    disks_id = [[d.get("path"), d.get("serial"), d.get("sizeBytes")] for d in touched_disks_info]
+    canonical = json.dumps([actions, disks_id], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def validate_and_plan(plan, disk_probe=None, cat=None, test=False):
     """Validate InstallPlan and produce plan output with problems and destructive summary."""
     problems = []
@@ -156,6 +167,12 @@ def validate_and_plan(plan, disk_probe=None, cat=None, test=False):
             problems.append(f"Unsupported filesystem '{fs}': must be ext4 or btrfs")
 
         swap = disk_conf.get("swap") or {}
+        # phases.py has no code for these; accepting them would format a
+        # partition the user did not choose.
+        if mode in ("alongside", "manual"):
+            problems.append(f"Disk mode '{mode}' is not implemented yet; only 'erase' is available")
+        if swap.get("kind", "none") not in ("none", "file"):
+            problems.append(f"Swap kind '{swap.get('kind')}' is not implemented yet; use 'file' or 'none'")
 
         if mode == "erase":
             actions.append({
@@ -279,6 +296,7 @@ def validate_and_plan(plan, disk_probe=None, cat=None, test=False):
             "confirmPhrase": confirm_phrase,
             "confirmToken": confirm_token
         },
+        "identity": compute_identity(actions, touched_info),
         "minDiskBytes": min_disk_bytes,
         "estimatedInstallBytes": estimated_install_bytes,
         "testMode": test,

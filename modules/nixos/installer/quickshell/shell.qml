@@ -9,6 +9,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.services
+// Only named here: the Loader below finds the steps by path, and without this
+// import they cannot see each other (Review.qml uses ConfirmDestroy).
+import qs.steps
 import qs.widgets
 
 ShellRoot {

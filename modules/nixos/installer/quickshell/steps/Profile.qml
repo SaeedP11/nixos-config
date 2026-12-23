@@ -14,13 +14,13 @@ Item {
     property string confirmPassword: ""
 
     Component.onCompleted: {
-        Installer.run(["installer-backend", "catalog"], "", line => {
+        Installer.backend(["catalog"], "", line => {
             try {
                 const cat = JSON.parse(line);
                 root.catalogHosts = cat.hosts || [];
                 // If profile not set or default apps not set, initialize
-                if (root.catalogHosts.length > 0 && !Installer.plan.profile) {
-                    selectProfile(root.catalogHosts[0].name);
+                if (root.catalogHosts.length > 0 && Object.keys(Installer.plan.apps).length === 0) {
+                    selectProfile(Installer.plan.profile || root.catalogHosts[0].name);
                 }
             } catch (e) {}
         }, code => {});
@@ -63,6 +63,7 @@ Item {
         }
 
         Installer.problems = probs;
+        Installer.planChanged();
     }
 
     RowLayout {
@@ -113,7 +114,7 @@ Item {
                             spacing: 12
 
                             Icon {
-                                text: modelData.name === "laptop" ? Icons.laptop : Icons.desktop
+                                text: Icons.monitor
                                 color: Installer.plan.profile === modelData.name ? Theme.accent : Theme.fg
                             }
 

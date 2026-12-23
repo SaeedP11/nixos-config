@@ -21,7 +21,7 @@ Item {
 
     function loadDisks() {
         loading = true;
-        Installer.run(["installer-backend", "disks"], "", line => {
+        Installer.backend(["disks"], "", line => {
             try {
                 const res = JSON.parse(line);
                 root.disksList = res.disks || [];
@@ -40,6 +40,7 @@ Item {
     }
 
     function validatePlan() {
+        Installer.planChanged();
         // LUKS passphrase local check
         if (Installer.plan.disk.encryption?.enabled) {
             const pass = Installer.plan.disk.encryption.passphrase || "";
@@ -50,7 +51,7 @@ Item {
         }
 
         const planJson = JSON.stringify(Installer.plan);
-        Installer.run(["installer-backend", "plan"], planJson, line => {
+        Installer.backend(["plan"], planJson, line => {
             try {
                 const res = JSON.parse(line);
                 Installer.problems = res.problems || [];
@@ -128,9 +129,9 @@ Item {
             Segmented {
                 Layout.fillWidth: true
                 options: [
-                    { label: "Erase Entire Disk", value: "erase", icon: Icons.trash },
-                    { label: "Install Alongside", value: "alongside", icon: Icons.split },
-                    { label: "Manual", value: "manual", icon: Icons.settings }
+                    // "alongside" and "manual" have their panels below but no
+                    // backend yet (backend/installer_backend/plan.py refuses them).
+                    { label: "Erase Entire Disk", value: "erase", icon: Icons.trash }
                 ]
                 current: Installer.plan.disk.mode
                 onPicked: val => {
@@ -260,7 +261,6 @@ Item {
                             Segmented {
                                 options: [
                                     { label: "Swapfile", value: "file" },
-                                    { label: "Partition", value: "partition" },
                                     { label: "None", value: "none" }
                                 ]
                                 current: Installer.plan.disk.swap?.kind ?? "file"
