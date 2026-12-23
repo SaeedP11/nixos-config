@@ -35,7 +35,10 @@
     # them sing-box accepts every TCP connection to a LAN address itself and
     # sends it to the proxy, which cannot reach this network -- wireless adb
     # to the phone showed "offline", and even an address with no device on
-    # it "connected". nekoray builds the
+    # it "connected". The VPS 91.107.182.44/32 is excluded too: it is both the
+    # VPN exit and the LiveKit server (live.sp11.ir), and sent through the
+    # tunnel its UDP media never completed an ICE pair, so webcam-live fell back
+    # to TCP; direct, it reaches the host's own 7882/udp. nekoray builds the
     # tun inbound in C++ and only fills route_exclude_address from the route
     # profile's direct IP rules while "tun routing" is on, so there is no
     # setting to reach it from here. The tunnel's own 172.19.0.1/24 is still

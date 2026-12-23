@@ -17,6 +17,19 @@
 
   services.vpn-share.interface = "eno1";
 
+  # Pin live.sp11.ir (LiveKit for webcam-live) to a Cloudflare IPv4 address.
+  #
+  # Resolver 172.19.0.2 (see ../../modules/nixos/core/networking.nix) often
+  # does not answer, and glibc waits 5s on it before trying 1.1.1.1 -- exactly
+  # webcam-live's 5s signalling timeout, so the publisher never got an
+  # address and never opened a socket. nsswitch tries /etc/hosts first, so
+  # the lookup no longer touches DNS. IPv6 is dropped by sing-box's
+  # strict_route anyway, so only an A record is pinned.
+  #
+  # Cloudflare fronts the name and can change its addresses; if the publisher
+  # stops connecting, refresh this from `getent ahostsv4 live.sp11.ir`.
+  networking.hosts."104.21.46.19" = [ "live.sp11.ir" ];
+
   # ../../modules/nixos/hardware/gpu/intel.nix puts i915 in the initrd so
   # that the splash in ../../modules/nixos/desktop/plymouth.nix comes up at the panel's real
   # resolution instead of on the EFI framebuffer and then changing mode when

@@ -4,8 +4,8 @@
              if (dataStore->vpn_ipv6) tunAddress += "fdfe:dcba:9876::1/96";
              inboundObj["address"] = tunAddress;
              inboundObj["domain_strategy"] = dataStore->routing->domain_strategy;
-+            // Keep the private (RFC 1918) networks off the tunnel: the LAN and Docker's bridges.
-+            auto excludeCIDRs = QJsonArray{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"};
++            // Keep off the tunnel: the private (RFC 1918) networks (LAN, Docker's bridges) and the VPS, which is also the VPN exit, so LiveKit's UDP media is not hairpinned through it.
++            auto excludeCIDRs = QJsonArray{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "91.107.182.44/32"};
              if (dataStore->enable_tun_routing && dataStore->routing->def_outbound == "proxy")
              {
 -                if (!directIPCIDRs.isEmpty()) inboundObj["route_exclude_address"] = directIPCIDRs;
