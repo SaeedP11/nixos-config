@@ -33,6 +33,11 @@
     Alacritty.desktop
   '';
 
+  # Apps and "Open With" replace the symlink with a regular file. A plain backup
+  # works once, then the leftover .hm-bak aborts every later activation, so
+  # overwrite it: this module is the source of truth.
+  xdg.configFile."mimeapps.list".force = true;
+
   xdg.mimeApps = {
     enable = true;
 
