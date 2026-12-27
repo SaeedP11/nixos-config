@@ -43,6 +43,11 @@
   # r8169 onboard port.
   services.vpn-share.interface = "enp6s0";
 
+  # Starts the user's systemd units at boot instead of at login, for the
+  # Flixzone host agent (flix-host-agent.service, a user unit installed by its
+  # own agent.sh).
+  users.users.${vars.username}.linger = true;
+
   # The swap partition the installer created on the SSD, instead of a
   # swapfile on the root filesystem beside it.
   swapDevices = [
