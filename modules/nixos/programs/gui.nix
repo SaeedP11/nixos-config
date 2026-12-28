@@ -65,8 +65,9 @@
       # ships no standalone package.
       kooha
 
-      # Download manager (multi-connection splitting, videos, torrents).
+      # Download managers (multi-connection splitting, videos, torrents).
       misterdownloadmanager
+      prism-download-manager
 
       # Documents. Nothing here opened a PDF before -- application/pdf resolved
       # to nothing at all, so a PDF saved out of Firefox and clicked in Thunar

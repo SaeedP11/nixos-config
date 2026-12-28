@@ -11,16 +11,23 @@
 
   programs.firefox = {
     enable = true;
-    nativeMessagingHosts.packages = [ pkgs.misterdownloadmanager ];
+    nativeMessagingHosts.packages = [
+      pkgs.misterdownloadmanager
+      pkgs.prism-download-manager
+    ];
   };
 
   # Native messaging host manifests for Chromium and Google Chrome so the
-  # Mister Download Manager extension connects to misterdownloadmanager-nmhost.
+  # Mister Download Manager and Prism extensions connect to their hosts.
   environment.etc = {
     "chromium/native-messaging-hosts/com.misterdownloadmanager.host.json".source =
       "${pkgs.misterdownloadmanager}/etc/chromium/native-messaging-hosts/com.misterdownloadmanager.host.json";
     "opt/chrome/native-messaging-hosts/com.misterdownloadmanager.host.json".source =
       "${pkgs.misterdownloadmanager}/etc/opt/chrome/native-messaging-hosts/com.misterdownloadmanager.host.json";
+    "chromium/native-messaging-hosts/dev.prism.host.json".source =
+      "${pkgs.prism-download-manager}/etc/chromium/native-messaging-hosts/dev.prism.host.json";
+    "opt/chrome/native-messaging-hosts/dev.prism.host.json".source =
+      "${pkgs.prism-download-manager}/etc/opt/chrome/native-messaging-hosts/dev.prism.host.json";
   };
 
   programs.nekoray = {

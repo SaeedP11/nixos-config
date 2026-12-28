@@ -26,5 +26,6 @@ rec {
   wallpaper-tools = pkgs.callPackage ./wallpaper-tools { };
   xboxdownload = pkgs.callPackage ./xboxdownload.nix { };
   misterdownloadmanager = pkgs.callPackage ./misterdownloadmanager.nix { };
+  prism-download-manager = pkgs.callPackage ./prism-download-manager.nix { };
   installer-backend = pkgs.callPackage ../modules/nixos/installer/backend { };
 }
