@@ -4,7 +4,7 @@
 {
   boot.loader.systemd-boot.enable = true;
   # Keep /boot from filling up with old generations over time.
-  boot.loader.systemd-boot.configurationLimit = 10;
+  boot.loader.systemd-boot.configurationLimit = 5;
 
   # systemd-boot is deliberately not GRUB. On UEFI it is a small stub that
   # hands the kernel and initrd to the firmware's loader, where GRUB would

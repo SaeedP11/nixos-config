@@ -40,6 +40,13 @@
 
   networking.hostName = hostName;
 
+  apps = {
+    freecad.enable = false;
+    godot.enable = false;
+    waydroid.enable = false;
+    escrcpy.enable = false;
+  };
+
   # r8169 onboard port.
   services.vpn-share.interface = "enp6s0";
 

@@ -54,8 +54,8 @@
       "x-scheme-handler/https" = "firefox.desktop";
 
       # Torrents and magnet links
-      "x-scheme-handler/magnet" = "misterdownloadmanager.desktop";
-      "application/x-bittorrent" = "misterdownloadmanager.desktop";
+      "x-scheme-handler/magnet" = "Prism.desktop";
+      "application/x-bittorrent" = "Prism.desktop";
 
       # Documents
       "application/pdf" = "org.gnome.Papers.desktop";

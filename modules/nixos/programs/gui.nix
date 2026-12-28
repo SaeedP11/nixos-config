@@ -65,8 +65,7 @@
       # ships no standalone package.
       kooha
 
-      # Download managers (multi-connection splitting, videos, torrents).
-      misterdownloadmanager
+      # Download manager (multi-connection splitting, videos, torrents).
       prism-download-manager
 
       # Documents. Nothing here opened a PDF before -- application/pdf resolved
