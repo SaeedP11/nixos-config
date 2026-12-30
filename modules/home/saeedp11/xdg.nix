@@ -21,7 +21,12 @@
 # "Set as default" in a file manager's Open With dialog, and `xdg-mime
 # default` on the command line, both stop taking effect -- they write to
 # this file. Add the association here and rebuild instead.
-{ lib, osConfig, ... }:
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 {
   # Preference order for `Terminal=true` desktop entries, read by the
@@ -37,6 +42,25 @@
   # works once, then the leftover .hm-bak aborts every later activation, so
   # overwrite it: this module is the source of truth.
   xdg.configFile."mimeapps.list".force = true;
+
+  # Start Prism hidden in the tray at login. This is the file Prism's own
+  # startup setting writes, so the two cannot start it twice; Prism's version
+  # names the unwrapped binary by store path, which misses the wrapper's ffmpeg
+  # and tray library and breaks once an old version is garbage-collected.
+  # force replaces the copy it has already written.
+  xdg.configFile."autostart/Prism.desktop" = {
+    force = true;
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Version=1.0
+      Name=Prism
+      Comment=Fast multi-connection download manager
+      Exec=${lib.getExe pkgs.prism-download-manager} --background
+      StartupNotify=false
+      Terminal=false
+    '';
+  };
 
   xdg.mimeApps = {
     enable = true;
