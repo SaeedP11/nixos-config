@@ -1,6 +1,11 @@
 # System-wide `programs.*` enables that don't belong to the shell, the
 # desktop, or the dev toolchain.
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # The git *package* system-wide, so root has it too (`sudo nixos-rebuild
@@ -80,6 +85,17 @@
   #
   # -tray starts it hidden in the tray rather than opening the main window at
   # every login and restart; its tray icon shows the window.
+  #
+  # ExecStartPre points nekoray's Direct DNS, which resolves the domains the
+  # route profile sends around the VPN (the Iranian ones), at the network's
+  # gateway. Its default, "localhost", means /etc/resolv.conf, whose first
+  # entry is nekoray's own 172.19.0.2 (../core/networking.nix): those lookups
+  # looped back into nekoray and timed out. The gateway is private, so it is
+  # reached outside the tunnel. nekoray rewrites the file on exit, hence doing
+  # this before each start; after moving to another network, restart nekoray to
+  # pick up the new gateway. Only "localhost" and private addresses are
+  # replaced, so a public resolver set in the GUI stays. The leading "-" lets
+  # the VPN start even if this fails.
   systemd.user.services.nekoray = {
     description = "nekoray proxy configuration manager";
     wantedBy = [ "graphical-session.target" ];
@@ -88,6 +104,30 @@
     path = [ "/run/wrappers" ];
     startLimitIntervalSec = 0;
     serviceConfig = {
+      ExecStartPre = "-${
+        lib.getExe (
+          pkgs.writeShellApplication {
+            name = "nekoray-direct-dns";
+            runtimeInputs = with pkgs; [
+              gawk
+              iproute2
+              jq
+            ];
+            text = ''
+              profile="$HOME/.config/nekoray/config/route_profiles/Default"
+              gateway=$(ip -4 route show default | awk '$2 == "via" && !gw { gw = $3 } END { print gw }')
+              if [ -z "$gateway" ] || [ ! -f "$profile" ]; then
+                exit 0
+              fi
+              updated=$(jq --arg gw "$gateway" '
+                if (.direct_dns // "localhost")
+                  | test("^(localhost$|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)")
+                then .direct_dns = $gw else . end' "$profile")
+              printf '%s\n' "$updated" > "$profile"
+            '';
+          }
+        )
+      }";
       ExecStart = "${config.programs.nekoray.package}/bin/nekoray -tray";
       Restart = "always";
       RestartSec = 2;
