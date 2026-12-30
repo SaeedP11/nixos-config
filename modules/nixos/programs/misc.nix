@@ -93,9 +93,11 @@
   # looped back into nekoray and timed out. The gateway is private, so it is
   # reached outside the tunnel. nekoray rewrites the file on exit, hence doing
   # this before each start; after moving to another network, restart nekoray to
-  # pick up the new gateway. Only "localhost" and private addresses are
-  # replaced, so a public resolver set in the GUI stays. The leading "-" lets
-  # the VPN start even if this fails.
+  # pick up the new gateway. Only "localhost", private addresses and doh.pub
+  # are replaced, so any other public resolver set in the GUI stays. doh.pub
+  # resolves to the filtering address 10.10.34.36 here, so with it every
+  # Iranian name timed out. The leading "-" lets the VPN start even if this
+  # fails.
   systemd.user.services.nekoray = {
     description = "nekoray proxy configuration manager";
     wantedBy = [ "graphical-session.target" ];
@@ -121,7 +123,7 @@
               fi
               updated=$(jq --arg gw "$gateway" '
                 if (.direct_dns // "localhost")
-                  | test("^(localhost$|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)")
+                  | test("^(localhost$|https://doh\\.pub/|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)")
                 then .direct_dns = $gw else . end' "$profile")
               printf '%s\n' "$updated" > "$profile"
             '';
