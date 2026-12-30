@@ -25,7 +25,7 @@
 
 let
   pname = "prism-download-manager";
-  version = "1.4.4";
+  version = "1.4.5";
   chromeExtensionId = "mmcdeiglkbfbicdjboocmhehodogilfl";
   firefoxExtensionId = "prism@prismdl.site";
 in
@@ -34,7 +34,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://github.com/FortoGraphy/prism-download-manager/releases/download/v${version}/Prism_${version}_amd64.deb";
-    hash = "sha256-MVibnFz7QP9QGNrahCdpt/o4dRqcRgYnfMBAsVeLWHs=";
+    hash = "sha256-iFXtfCGfI4B0o6eINiWbhWZh7zsxS4Yt+jsLraRZ3d4=";
   };
 
   nativeBuildInputs = [
