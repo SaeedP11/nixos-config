@@ -43,6 +43,12 @@
 
   networking.hostName = hostName;
 
+  # Pin the Remnawave panel to one of its ArvanCloud addresses: lookups through
+  # nekoray's tunnel answered NXDOMAIN although the record exists (2027-01-02).
+  # Remove once normal DNS resolves the name (check with this line gone):
+  # getent ahostsv4 rwpanel.flixzone.ir
+  networking.hosts."185.143.234.235" = [ "rwpanel.flixzone.ir" ];
+
   apps = {
     freecad.enable = false;
     godot.enable = false;
