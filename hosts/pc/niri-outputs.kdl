@@ -2,7 +2,7 @@
 // modules/home/saeedp11/niri.nix; see there.
 
 // PNP(CMT) GA2711, 27" 1440p on the GT 730's HDMI port.
-output "HDMI-A-1" {
+output "HDMI-A-3" {
     mode "2560x1440@59.951"
     scale 1
     transform "normal"
@@ -19,7 +19,12 @@ output "HDMI-A-1" {
 // a client's buffer is put straight on a plane (fullscreen windows, video)
 // and with the hardware cursor plane, so niri composites everything itself
 // instead. Costs a little GPU time, which the GT 730 has to spare at 1440p.
+//
+// render-drm-device moves the drawing itself to the i5-6400's HD 530; niri
+// otherwise picks the GT 730 as the boot GPU. By PCI path, because renderD*
+// numbers depend on probe order. Read only when niri starts.
 debug {
+    render-drm-device "/dev/dri/by-path/pci-0000:00:02.0-render"
     wait-for-frame-completion-before-queueing
     disable-direct-scanout
     disable-cursor-plane

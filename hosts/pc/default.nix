@@ -10,10 +10,12 @@
 # proprietary branch that still supports Kepler, legacy 470, has no GBM
 # backend, so niri could not run on it anyway.
 #
-# The i5-6400's own HD 530 is switched off by the firmware while the card is
-# installed (no Intel device appears under /sys/class/drm), so
-# ../../modules/nixos/hardware/gpu/intel.nix is not imported. Enable the iGPU
-# in the firmware and import it to move the desktop onto the HD 530.
+# The i5-6400's own HD 530 is enabled in the firmware alongside the card, and
+# niri renders on it (render-drm-device in ./niri-outputs.kdl), since nouveau
+# flickers when it does the drawing. The monitor belongs on a motherboard
+# video port; on the GT 730's, nouveau still scans out every frame. If the
+# iGPU is switched off in the firmware again, drop both the intel.nix import
+# and that render-drm-device line.
 #
 # ## Virtualisation
 #
@@ -33,12 +35,19 @@
     (if install == null then ./hardware-configuration.nix else install.hardwareConfiguration)
 
     ../../modules/nixos/hardware/cpu/intel.nix
+    ../../modules/nixos/hardware/gpu/intel.nix
 
     # Shares the VPN with devices on the wired port.
     ../../modules/nixos/services/vpn-share.nix
   ];
 
   networking.hostName = hostName;
+
+  # Pin the Remnawave panel to one of its ArvanCloud addresses: lookups through
+  # nekoray's tunnel answered NXDOMAIN although the record exists (2027-01-02).
+  # Remove once normal DNS resolves the name (check with this line gone):
+  # getent ahostsv4 rwpanel.flixzone.ir
+  networking.hosts."185.143.234.235" = [ "rwpanel.flixzone.ir" ];
 
   apps = {
     freecad.enable = false;
